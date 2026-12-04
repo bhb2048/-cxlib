@@ -1,0 +1,131 @@
+// ---------------------------------------------------------------------------
+// C++ Automated Memoization Utility (version 0.9)
+//
+// A utilty to permit automated memoization of functions in C++.  This file
+// creates an executable that acts as a preprocessor for a C++ file.  The
+// transformation converts some functions into a equivalent, memoized function.
+// This preprocessor expands ordinary code into memoized code by a simple filter
+// that looks for a unique comment, "// MEMOIZE" and rewrites the following
+// function.  (An alternative parsing the code via tools like lex and yacc).
+//
+// Notes: (1) only pure functions (those whose input is purely a function of the
+//            input arguments and who have no side effects) may be safely memoized.
+//        (2) memoization is a space-for-time trade-off.  Some applications that
+//            don't have repeated function calls, may suffer a large space penalty.
+//
+// For technical details on the tool, see:
+//    Paul McNamee and Marty Hall, "Developing a Tool for Memoizing Functions
+//                                  in C++", ACM SIGPLAN Notices, August 1998
+//
+// For an appreciation of how memoization can be used to solve many combinatorial
+// optimization problems, see:
+//    Cormen, Leiserson, and Rivest, "Introduction to Algorithms", MIT Press,
+//                                   1990, chapter 16.
+//
+// The latest version of the tool may be downloaded from:
+//   http://apl.jhu.edu/~paulmac/c++-memoization.html
+//
+// Feedback is encouraged, especially information about bugs and problems or
+// sucesses running the code on various operating systems  (especially running
+// in a Windows environment.  The tool is known to work on Sun, SGI, and HP systems.
+//
+// The author may be contacted at:
+//     Paul McNamee
+//
+//     The Johns Hopkins University Applied Physics Laboratory
+//     11100 Johns Hopkins Road
+//     Laurel Maryland, 20723-6099  USA
+//
+//     paulmac@apl.jhu.edu
+//     http://apl.jhu.edu/~paulmac/
+// ---------------------------------------------------------------------------
+
+// ---------------------------------------------------------------------------
+// The filter reads through the file argv[1] and looks for the word "MEMOIZE"
+// at the beginning of a line followed by a newline character.  The following
+// function definition is transformed into one that caches previous computations.
+// Code that contains all the other source code as well as the additional code
+// is written to argv[1].memoized.C.
+// 
+// We want to take a simple function like Foo and expand the code into a
+// memoized version.  We need to:
+//   1. Keep the original version of Foo around, called Foo_Original
+//   2. Create a memoization wrapper function, named Foo
+//   3. Group the functions inputs into a block of memory, that can be used as
+//      a key in a hash table to retrived associated function output values.
+//
+// Note, that in order to be memoized, a function must meet the following criteria
+//   0. Is repeatedly called with the same arguments (say at least 10% of calls
+//      have been previously computed)
+//   1. Consumes significant computational resources (say 10x the cost of
+//      sqrt in math.h)
+//   2. Is a pure function, that is, the output is solely a function of the
+//      inputs and does not depend on global variables (or static local ones),
+//      or other non-deterministic factors, such as random numbers, user input,
+//      or values stored an arbitrary place in memory, found in either the
+//      function to be memoized, or any function called by the memoized function.
+//   3. None of the inputs are pointers or references.
+//   4. The output is not a pointer or reference.
+//      (Restrictions 3&4 are not absolute, but applications violating them
+//      should know what they are doing)
+// ---------------------------------------------------------------------------
+
+// ---------------------------------------------------------------------------
+// Here is an orginal version of a sample function Fib.
+//     unsigned long Fib (int n) {
+//       if (n <= 2) return 1;
+//       else return (Fib(n-1) + Fib(n-2));
+//     }
+//
+// An expanded version of Fib would look like this:
+//
+//     #include "Memo-Fn.h"
+//     unsigned long Fib_Original (int n);
+//
+//     unsigned long Fib (int n) {
+//       static size_t argsizes[] = {sizeof( n), };
+//       static Memo_Fn mf("Fib", 1, argsizes, sizeof(unsigned long));
+//       static char *args = new char [mf._argsize];
+//       if (!mf.On_p())
+//        return Fib_Original( n);
+//       Copy_Args(args, 1, sizeof( n), (char *) (&  n));
+//       Memo_Node *np = mf.Gethash(args);
+//       if (np) {
+//         return (* ((unsigned long *) np->value));
+//       } else {
+//         char *newargs = new char [mf._argsize];
+//         memcpy(newargs, args, mf._argsize);
+//         unsigned long New_Output = Fib_Original( n);
+//         return (* (unsigned long *) ((mf.Puthash(newargs, (char *) (& New_Output)))->value));
+//       }
+//     }
+//   
+//     unsigned long Fib_Original (int n) {
+//        if (n <= 2) return 1;
+//        else return (Fib(n-1) + Fib(n-2));
+//     }
+// ---------------------------------------------------------------------------
+
+// ---------------------------------------------------------------------------
+// Known limitations:
+//   1. Can't use ellipsis in input argument lists.
+//   2. Can't use pointers, references
+//   3. Must name arguments (no un-named arguments in a function).
+//   4. The function Foo must not use the following identifiers in the formal
+//      parameter list: "Foo_args", "Memoized_Output", "Foo_Original", or
+//      "arglength".
+//   5. If braces '{' or '}' appear inside strings or comments, they must appear
+//      such that there are as many '{'s as '}'s in the function definition and
+//      the ith '}' can not occur before the ith '{'.
+//   6. Arrays must be in contiguous memory.
+//   7. Can't be used on member functions.  Probably can't handle template args
+//   8. Right now, the tool doesn't manage the growth of the cache by deleting
+//      less frequently (or older) cache values.
+//   
+// Does handle pathological/funny cases such as:
+//   1. Default args (except for struct/prototype)
+//   2. trailing commas (or not)
+//   3. functions returning templated values (like Array<float>)
+//      where Array has a well-defined copy ctor
+//   4. arrays and multi-dimensional arrays of fixed size
+// ---------------------------------------------------------------------------

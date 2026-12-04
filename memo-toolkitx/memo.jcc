@@ -1,0 +1,53 @@
+jx_browser_data 84
+# project tree
+0 "root"
+T
+1 "memo"
+T
+2 "Memo-Fn.h"
+F
+"./Memo-Fn.h"
+T
+2 "Memo-Fn.C"
+F
+"./Memo-Fn.C"
+T
+2 "memoize.C"
+F
+"./memoize.C"
+T
+2 "features.C"
+F
+"./features.C"
+T
+2 "fib.C"
+F
+"./fib.C"
+T
+2 "matrix.C"
+F
+"./matrix.C"
+T
+2 "sample.C"
+F
+"./sample.C"
+T
+2 "time-fib.C"
+F
+"./time-fib.C"
+F
+F
+# tasks
+4
+"make depend"
+F
+# build settings
+0
+T
+"a.out"
+""
+"make -k all"
+# search paths
+F
+# C preprocessor
+F
